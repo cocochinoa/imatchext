@@ -134,6 +134,30 @@ jobs:
             --sm-path="${{ github.workspace }}/sourcemod-${{ matrix.sm_version }}"\
             --mms-path="${{ github.workspace }}/metamod-${{ matrix.meta_version }}"
           ambuild
+  
+      - name: Patch hl2sdk for SourceMod 1.12
+        if: matrix.sm_version == '1.12' || matrix.sm_version == 'latest'
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path("${{ github.workspace }}/hl2sdk-l4d2/public/tier0/platform.h")
+          text = path.read_text()
+
+          old = "#define _stricmp stricmp"
+          new = (
+              "#ifndef _stricmp\n"
+              "#define _stricmp stricmp\n"
+              "#endif"
+          )
+
+          if old in text and new not in text:
+              path.write_text(text.replace(old, new, 1))
+              print("patched _stricmp")
+          else:
+              print("no patch needed")
+          PY
           
       - name: Uploading package
         uses: actions/upload-artifact@v4
